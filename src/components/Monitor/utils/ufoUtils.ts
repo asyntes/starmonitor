@@ -15,7 +15,11 @@ interface UFOInstance {
     fadeInStartTime: number;
     phase: UFOPhase;
     phaseStartTime: number;
-    originalRotation: THREE.Euler;
+    tiltStartQuaternion: THREE.Quaternion;
+    tiltTargetQuaternion: THREE.Quaternion;
+    leaveStartQuaternion: THREE.Quaternion;
+    leaveTargetQuaternion: THREE.Quaternion;
+    leaveOrientationSettled: boolean;
     spinDirection: number;
     hasVisitedEarth: boolean;
 }
@@ -33,6 +37,49 @@ const SPIN_SPEED = 8;
 // Offset, not an accumulated per-frame nudge: ~0.01 units over 5 seconds.
 const BOB_AMPLITUDE = 0.01;
 const BOB_ANGULAR_SPEED = 1.25;
+
+// Zero slope at both ends so a blend neither kicks off nor stops with a snap.
+const smoothEase = (t: number): number => THREE.MathUtils.smoothstep(t, 0, 1);
+
+// Same pose abducting applies on its first frame, before the beam-axis spin.
+const captureAbductOrientation = (
+    group: THREE.Group,
+    scene: THREE.Scene,
+    out: THREE.Quaternion
+): void => {
+    const start = group.quaternion.clone();
+    const earthPosition = new THREE.Vector3(0, scene.position.y, 0);
+    group.lookAt(earthPosition);
+    group.rotateX(-Math.PI / 2);
+    out.copy(group.quaternion);
+    group.quaternion.copy(start);
+};
+
+// Shortest rotation that levels the saucer: pitch 0, roll 0, yaw unchanged.
+const uprightPreservingYaw = (source: THREE.Quaternion, target: THREE.Quaternion): void => {
+    const worldUp = new THREE.Vector3(0, 1, 0);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(source).normalize();
+
+    if (up.dot(worldUp) > -1 + 1e-6) {
+        const align = new THREE.Quaternion().setFromUnitVectors(up, worldUp);
+        target.copy(source).premultiply(align);
+        const yaw = new THREE.Euler().setFromQuaternion(target, 'YXZ').y;
+        target.setFromEuler(new THREE.Euler(0, yaw, 0, 'YXZ'));
+        return;
+    }
+
+    const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(source);
+    forward.y = 0;
+    if (forward.lengthSq() < 1e-8) {
+        forward.set(1, 0, 0).applyQuaternion(source);
+        forward.y = 0;
+    }
+    if (forward.lengthSq() < 1e-8) {
+        target.identity();
+        return;
+    }
+    target.setFromAxisAngle(worldUp, Math.atan2(forward.x, forward.z));
+};
 
 const deltaSeconds = (deltaTime: number): number => {
     // Caller passes frame milliseconds * 0.016. Clamp so a stalled frame
@@ -307,7 +354,11 @@ export const updateUFO = (scene: THREE.Scene, deltaTime: number): void => {
             fadeInStartTime: now,
             phase: 'approaching',
             phaseStartTime: now,
-            originalRotation: new THREE.Euler(0, 0, 0),
+            tiltStartQuaternion: new THREE.Quaternion(),
+            tiltTargetQuaternion: new THREE.Quaternion(),
+            leaveStartQuaternion: new THREE.Quaternion(),
+            leaveTargetQuaternion: new THREE.Quaternion(),
+            leaveOrientationSettled: false,
             spinDirection: Math.random() > 0.5 ? 1 : -1,
             hasVisitedEarth: false
         };
@@ -390,7 +441,10 @@ export const updateUFO = (scene: THREE.Scene, deltaTime: number): void => {
                     ufo.phase = 'tilting';
                     ufo.phaseStartTime = now;
                     ufo.velocity.set(0, 0, 0);
-                    ufo.originalRotation.copy(ufo.group.rotation);
+                    // Arrival pose -> abduct pose. lookAt on the first tilt
+                    // frame used to snap the saucer before rotateX moved.
+                    ufo.tiltStartQuaternion.copy(ufo.group.quaternion);
+                    captureAbductOrientation(ufo.group, scene, ufo.tiltTargetQuaternion);
                 } else {
                     roamingBob(ufo, now);
                     ufo.group.rotation.y += dt * SPIN_SPEED;
@@ -409,10 +463,11 @@ export const updateUFO = (scene: THREE.Scene, deltaTime: number): void => {
             case 'tilting': {
                 setBob(ufo, 0);
                 const tiltProgress = Math.min(phaseElapsed / 1500, 1);
-
-                const earthPosition = new THREE.Vector3(0, scene.position.y, 0);
-                ufo.group.lookAt(earthPosition);
-                ufo.group.rotateX(THREE.MathUtils.lerp(0, -Math.PI / 2, tiltProgress));
+                ufo.group.quaternion.slerpQuaternions(
+                    ufo.tiltStartQuaternion,
+                    ufo.tiltTargetQuaternion,
+                    smoothEase(tiltProgress)
+                );
 
                 const tractorBeam = ufo.group.children.find(child =>
                     child instanceof THREE.Mesh &&
@@ -451,6 +506,9 @@ export const updateUFO = (scene: THREE.Scene, deltaTime: number): void => {
                     ufo.phase = 'leaving';
                     ufo.phaseStartTime = now;
                     ufo.targetPosition = getRandomTargetPosition(ufo.group.position);
+                    ufo.leaveStartQuaternion.copy(ufo.group.quaternion);
+                    uprightPreservingYaw(ufo.leaveStartQuaternion, ufo.leaveTargetQuaternion);
+                    ufo.leaveOrientationSettled = false;
                 }
                 break;
             }
@@ -466,13 +524,17 @@ export const updateUFO = (scene: THREE.Scene, deltaTime: number): void => {
                     tractorBeam.visible = false;
                 }
 
-                if (restoreProgress < 1) {
-                    const earthPosition = new THREE.Vector3(0, scene.position.y, 0);
-                    ufo.group.lookAt(earthPosition);
-                    ufo.group.rotateX(THREE.MathUtils.lerp(-Math.PI / 2, 0, restoreProgress));
-                } else {
-                    ufo.group.rotation.x = 0;
-                    ufo.group.rotation.z = 0;
+                // Ease from the abduct pose to level flight. Zeroing rotation.x/z
+                // at t = 1 used to snap the saucer off the tilted orientation.
+                if (!ufo.leaveOrientationSettled) {
+                    ufo.group.quaternion.slerpQuaternions(
+                        ufo.leaveStartQuaternion,
+                        ufo.leaveTargetQuaternion,
+                        smoothEase(restoreProgress)
+                    );
+                    if (restoreProgress >= 1) {
+                        ufo.leaveOrientationSettled = true;
+                    }
                 }
 
                 setBob(ufo, 0);
@@ -481,7 +543,9 @@ export const updateUFO = (scene: THREE.Scene, deltaTime: number): void => {
                     ufo.targetPosition = getRandomTargetPosition(ufo.group.position);
                 }
                 roamingBob(ufo, now);
-                ufo.group.rotation.y += dt * SPIN_SPEED;
+                if (ufo.leaveOrientationSettled) {
+                    ufo.group.rotation.y += dt * SPIN_SPEED;
+                }
                 break;
             }
         }
