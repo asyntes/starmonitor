@@ -10,7 +10,7 @@ export const metadata: Metadata = {
         title: 'Privacy | Starmonitor',
         description:
             'Informativa privacy di Starmonitor di Asyntes. Privacy notice for the Starmonitor Starlink tracker by Asyntes.',
-        url: 'https://starmonitor.vercel.app/privacy',
+        url: 'https://starmonitor.asyntes.com/privacy',
         siteName: 'Starmonitor',
         type: 'website',
     },

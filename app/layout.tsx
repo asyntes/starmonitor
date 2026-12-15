@@ -20,18 +20,18 @@ export const metadata: Metadata = {
     description: "Real-time 3D visualization of Starlink satellite positions around Earth. Track satellites in orbit with interactive globe.",
     images: [
       {
-        url: "https://starmonitor.vercel.app/img/banner.png?v=1",
+        url: "https://starmonitor.asyntes.com/img/banner.png?v=1",
         alt: "Starmonitor Banner"
       }
     ],
-    url: "https://starmonitor.vercel.app",
+    url: "https://starmonitor.asyntes.com",
     siteName: "Starmonitor",
   },
   twitter: {
     card: "summary_large_image",
     title: "Starmonitor - Starlink Tracker",
     description: "Real-time 3D visualization of Starlink satellite positions around Earth. Track satellites in orbit with interactive globe.",
-    images: ["https://starmonitor.vercel.app/img/banner.png?v=1"],
+    images: ["https://starmonitor.asyntes.com/img/banner.png?v=1"],
   },
   appleWebApp: {
     capable: true,
