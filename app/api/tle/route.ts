@@ -12,7 +12,7 @@ const CELESTRAK_GP_URL =
     'https://celestrak.org/NORAD/elements/gp.php?GROUP=starlink&FORMAT=tle';
 
 const CELESTRAK_USER_AGENT =
-    'Starmonitor/1.0 (+https://starmonitor.vercel.app; info@asyntes.com)';
+    'Starmonitor/1.0 (+https://starmonitor.asyntes.com; info@asyntes.com)';
 
 const REVALIDATE_SECONDS = 7200;
 

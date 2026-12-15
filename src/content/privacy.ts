@@ -21,7 +21,7 @@ export const privacyContent: Record<PrivacyLocale, PrivacyCopy> = {
         updated: 'Ultimo aggiornamento: 8 novembre 2026',
         back: 'Torna al tracker',
         intro:
-            'Starmonitor (https://starmonitor.vercel.app) è un visualizzatore 3D dei satelliti Starlink in orbita attorno alla Terra, realizzato da Antonio Santese (Asyntes). Questa informativa, ai sensi degli articoli 13 e 14 del Regolamento (UE) 2016/679 (“GDPR”), descrive quali dati personali possono essere trattati quando si visita il sito e con quali modalità. Il sito non richiede registrazione, non dispone di account utente, non include moduli di contatto e non effettua profilazione commerciale.',
+            'Starmonitor (https://starmonitor.asyntes.com) è un visualizzatore 3D dei satelliti Starlink in orbita attorno alla Terra, realizzato da Antonio Santese (Asyntes). Questa informativa, ai sensi degli articoli 13 e 14 del Regolamento (UE) 2016/679 (“GDPR”), descrive quali dati personali possono essere trattati quando si visita il sito e con quali modalità. Il sito non richiede registrazione, non dispone di account utente, non include moduli di contatto e non effettua profilazione commerciale.',
         sections: [
             {
                 title: 'Titolare del trattamento',
@@ -122,7 +122,7 @@ export const privacyContent: Record<PrivacyLocale, PrivacyCopy> = {
         updated: 'Last updated: 8 November 2026',
         back: 'Back to tracker',
         intro:
-            'Starmonitor (https://starmonitor.vercel.app) is a 3D viewer of Starlink satellites orbiting Earth, built by Antonio Santese (Asyntes). This notice, pursuant to Articles 13 and 14 of Regulation (EU) 2016/679 (“GDPR”), explains which personal data may be processed when you visit the site and how that processing takes place. The site does not require registration, has no user accounts, includes no contact forms, and does not carry out commercial profiling.',
+            'Starmonitor (https://starmonitor.asyntes.com) is a 3D viewer of Starlink satellites orbiting Earth, built by Antonio Santese (Asyntes). This notice, pursuant to Articles 13 and 14 of Regulation (EU) 2016/679 (“GDPR”), explains which personal data may be processed when you visit the site and how that processing takes place. The site does not require registration, has no user accounts, includes no contact forms, and does not carry out commercial profiling.',
         sections: [
             {
                 title: 'Data controller',
